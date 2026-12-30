@@ -56,7 +56,7 @@
     }
     setTimeout(() => (copied = ''), 2000)
   }
-  const migros = (name: string) => `https://www.migros.ch/de/search?query=${encodeURIComponent(name)}`
+  const migros = (name: string) => `https://www.migros.ch/en/search?query=${encodeURIComponent(name)}`
 </script>
 
 {#snippet row(line: Line)}
@@ -117,7 +117,7 @@
     {/each}
   </ul>
   <form class="extra" onsubmit={addExtra}>
-    <input id="extra-text" aria-label="Add something else" placeholder="Something else, e.g. Kaffee" bind:value={extraText} />
+    <input id="extra-text" aria-label="Add something else" placeholder="Something else, e.g. coffee" bind:value={extraText} />
     <button>Add</button>
   </form>
 

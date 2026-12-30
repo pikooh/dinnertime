@@ -16,7 +16,7 @@ npm run build   # static site in dist/
 ## How it fits together
 
 - `src/lib/logic/`: plain functions, no UI or storage. Reads ingredient lines, adds them up, works out leftovers.
-- `src/lib/services/`: login and database behind two small interfaces, `Auth` and `Store`. `index.ts` picks the providers.
+- `src/lib/services/`: login, database and calendar behind three small interfaces, `Auth`, `Store` and `Calendar`. `index.ts` picks the providers.
 - `firestore.rules`: who may read and write. The allowed email addresses are in the database itself, in `access/members`.
 - `src/lib/app.svelte.ts`: live data shared by the views.
 - `src/views/`: Tonight, Week, Shopping, Recipes.
@@ -29,12 +29,12 @@ Every push to `main` is checked, tested and published to GitHub Pages. Access ru
 
 ## Worth knowing
 
-- Names that mean the same ("Rahm", "Sahne", "cream") are listed in `src/lib/logic/synonyms.ts`. Anything not listed there stays on its own line. "Rote Zwiebel" and "Zwiebel" are kept apart on purpose.
-- Different units are shown side by side, never converted (200 g + 1 EL).
+- Names that mean the same ("Rahm", "Sahne", "cream") are listed in `src/lib/logic/synonyms.ts`. Each line starts with the English name used on the shopping list and for the Migros search. Anything not listed there stays on its own line, as written. "Rote Zwiebel" and "Zwiebel" are kept apart on purpose.
+- Different units are shown side by side, never converted (200 g + 1 tbsp).
 - Weeks run Monday to Sunday. Leftovers are not carried into the next week.
+- Calendar entries go one way, from the app to Google Calendar, when someone presses the button. The Google Calendar API must be switched on in the Google Cloud project. Google's permission lasts an hour and is never saved.
 - Never commit exports: this repo is meant to be public.
 
 ## Next
 
-1. Bring over existing recipes
-2. Optional Google Calendar entries and recipe import by link
+Recipe import by link.

@@ -3,6 +3,7 @@
   import { dayMonth, shortDay, today, weekday, weekDays } from '../lib/logic/dates'
   import { byDate } from '../lib/logic/shopping'
   import type { Recipe } from '../lib/types'
+  import CalendarSync from './CalendarSync.svelte'
   import WeekPicker from './WeekPicker.svelte'
   import Welcome from './Welcome.svelte'
 
@@ -71,6 +72,7 @@
       </section>
     {/each}
   </div>
+  <CalendarSync />
 </div>
 
 <style>

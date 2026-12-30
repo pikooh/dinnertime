@@ -42,6 +42,10 @@ describe('parseIngredient', () => {
     ['ca. 2 EL Olivenöl', 6, 'TL', 'Olivenöl'],
     ['1 Bund Petersilie, gehackt', 1, 'Bund', 'Petersilie'],
     ['2 cloves of garlic', 2, 'Zehe', 'garlic'],
+    ['2 onions finely chopped', 2, 'count', 'onions'],
+    ['1 cup additional sliced green onion', 1, 'Tasse', 'additional sliced green onion'],
+    ['1 cup Kimchi (optional', 1, 'Tasse', 'Kimchi'],
+    ['2 EL Butter zum Braten', 6, 'TL', 'Butter'],
     ['1 Dose Tomaten (400 g)', 1, 'Dose', 'Tomaten'],
   ])('%s', (line, amount, dim, name) => {
     const item = parseIngredient(line)
@@ -86,18 +90,23 @@ describe('shopping list', () => {
     expect(gurke.sources.map((source) => source.title)).toEqual(['Tzatziki', 'Salat'])
   })
   it('keeps different units side by side', () => {
-    expect(describeBuy(find(buildShopping(meals, recipes, []), 'feta'))).toBe('250 g + 1 EL')
+    expect(describeBuy(find(buildShopping(meals, recipes, []), 'feta'))).toBe('250 g + 1 tbsp')
   })
   it('uses the pack size', () => {
     const prefs: Pref[] = [{ id: 'feta', key: 'feta', staple: false, pack: { dim: 'g', amount: 200 } }]
-    expect(describeBuy(find(buildShopping(meals, recipes, prefs), 'feta'))).toBe('2 × 200 g + 1 EL')
+    expect(describeBuy(find(buildShopping(meals, recipes, prefs), 'feta'))).toBe('2 × 200 g + 1 tbsp')
   })
   it('reads salt and pepper as two things and never buys water', () => {
     const lines = buildShopping([meal('S', MON)], [recipe('S', ['Salt and freshly ground black pepper, to taste', '1 l Wasser', 'Pfeffer'])], [])
     expect(lines.map((line) => line.key)).toEqual(['pfeffer', 'salz'])
+    expect(lines.map((line) => line.name)).toEqual(['black pepper', 'salt'])
   })
   it('keeps "rote Zwiebel" apart from "Zwiebel"', () => {
     expect(ingredientKey('red onions')).not.toBe(ingredientKey('onions'))
+  })
+  it('shows English names and units, whatever the recipe uses', () => {
+    const lines = buildShopping([meal('S', MON)], [recipe('S', ['2 Dosen Kichererbsen', '1 Bund Petersilie', '3 cucumbers', '1 Zimtblüte'])], [])
+    expect(lines.map((line) => `${describeBuy(line)} ${line.name}`)).toEqual(['2 cans chickpeas', '3 cucumber', '1 bunch parsley', '1 Zimtblüte'])
   })
   it('scales to servings', () => {
     const lines = buildShopping([meal('Tzatziki', MON, 4)], recipes, [])

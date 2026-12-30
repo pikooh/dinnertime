@@ -39,19 +39,27 @@ unit('TL', 1, 'tl teelöffel kl kaffeelöffel tsp teaspoon teaspoons')
 unit('TL', 3, 'el esslöffel tbsp tbsps tablespoon tablespoons')
 unit('ml', 473, 'pint pints')
 unit('count', 1, 'stück stücke stk st pc pcs kopf köpfe head heads')
-unit('Bund', 1, 'bund bunch')
+unit('Bund', 1, 'bund bunch bunches')
 unit('Dose', 1, 'dose dosen can cans tin tins')
-unit('Pack', 1, 'pack packung packungen päckli päckchen pck pkg pkt packet package beutel')
+unit('Pack', 1, 'pack packung packungen päckli päckchen pck pkg pkt packet package packs packages beutel')
 unit('Glas', 1, 'glas gläser jar jars')
-unit('Becher', 1, 'becher')
+unit('Becher', 1, 'becher tub tubs')
 unit('Zehe', 1, 'zehe zehen clove cloves')
 unit('Scheibe', 1, 'scheibe scheiben tranche tranchen slice slices')
 unit('Zweig', 1, 'zweig zweige zweiglein sprig sprigs')
 unit('Prise', 1, 'prise prisen pinch pinches dash msp')
-unit('Handvoll', 1, 'handvoll handful')
+unit('Handvoll', 1, 'handvoll handful handfuls')
 unit('Stange', 1, 'stange stangen stalk stalks')
-unit('Kugel', 1, 'kugel kugeln')
+unit('Kugel', 1, 'kugel kugeln ball balls')
 unit('Tasse', 1, 'tasse tassen cup cups c')
+
+/** How units are shown on the shopping list, one and many. The dims themselves are saved with ticks, so they keep their names. */
+const ENGLISH_UNITS: Record<string, [string, string]> = {
+  TL: ['tsp', 'tsp'], Bund: ['bunch', 'bunches'], Dose: ['can', 'cans'], Pack: ['pack', 'packs'], Glas: ['jar', 'jars'],
+  Becher: ['tub', 'tubs'], Zehe: ['clove', 'cloves'], Scheibe: ['slice', 'slices'], Zweig: ['sprig', 'sprigs'],
+  Prise: ['pinch', 'pinches'], Handvoll: ['handful', 'handfuls'], Stange: ['stalk', 'stalks'], Kugel: ['ball', 'balls'],
+  Tasse: ['cup', 'cups'],
+}
 
 /** You can't buy half of these. */
 const WHOLE_ONLY = new Set(['count', 'Bund', 'Dose', 'Pack', 'Glas', 'Becher', 'Stange', 'Kugel'])
@@ -81,6 +89,9 @@ const PREPARED = String.raw`(?:(?:finely|thinly|roughly|coarsely|freshly)\s+)?(?
 /** Words before the name that don't change what to buy: "small", "chopped", "frische". */
 const DESCRIPTION = new RegExp(String.raw`^(${SIZE}|${PREPARED})[,\s]+(?=\S)`, 'iu')
 const NO_AMOUNT = /^(etwas|wenig|ein wenig|einige|some|a little|n\.\s*b\.)\s+/i
+
+/** What some sites write after the name without a comma: "onions finely chopped", "Butter zum Braten" */
+const AFTERWARDS = /^(.*?\S)\s+((?:(?:finely|roughly|thinly)\s+)?(?:(?:chopped|sliced|diced|crushed|crumbled|drained|rinsed|separated|peeled)(?=$|\s+(?:and|into)\b)|cut into|to serve|to taste|plus extra|zum braten|für die).*)$/iu
 
 /** "Parsley, for garnish", "Salt, to taste" */
 const PURPOSE = /,\s*((?:for|to|zum|zur|nach)\s.*)$/i
@@ -159,12 +170,23 @@ function splitNote(text: string, atComma: boolean): { name: string; note: string
       return ' '
     })
   }
+  // "Kimchi (optional" with the closing bracket lost
+  name = name.replace(/\s\(([^()]*)$/, (_, inner) => {
+    notes.push(inner.trim())
+    return ''
+  })
   const comma = atComma ? name.indexOf(',') : -1
   if (comma > 0) {
     notes.push(name.slice(comma + 1).trim())
     name = name.slice(0, comma)
   }
-  return { name: name.replace(/\s+/g, ' ').trim(), note: notes.filter(Boolean).join(', ') }
+  name = name.replace(/\s+/g, ' ').trim()
+  const after = AFTERWARDS.exec(name)
+  if (after) {
+    name = after[1]
+    notes.unshift(after[2])
+  }
+  return { name, note: notes.filter(Boolean).join(', ') }
 }
 
 const FRACTIONS: [number, string][] = [
@@ -190,8 +212,9 @@ export function formatAmount(dim: string, amount: number): string {
     if (amount >= 1000) return `${Number((amount / 1000).toFixed(2))} l`
     return amount >= 100 ? `${Number((amount / 100).toFixed(1))} dl` : `${Math.round(amount)} ml`
   }
-  if (dim === 'TL' && amount >= 3) return `${formatNumber(amount / 3)} EL`
-  return `${formatNumber(amount)} ${dim}`
+  if (dim === 'TL' && amount >= 3) return `${formatNumber(amount / 3)} tbsp`
+  const [one, many] = ENGLISH_UNITS[dim] ?? [dim, dim]
+  return `${formatNumber(amount)} ${amount > 1.02 ? many : one}`
 }
 
 /** One recipe line for a different number of servings. Unscaled lines stay exactly as written. */

@@ -1,6 +1,7 @@
 import type { Check, Meal, Pref, Recipe } from '../types'
 import { defaultPack, formatAmount, ingredientKey, shoppingItems } from './ingredients'
 import { shortDay } from './dates'
+import { englishName } from './synonyms'
 
 const EPS = 0.001
 
@@ -46,7 +47,7 @@ export function buildShopping(meals: Meal[], recipes: Recipe[], prefs: Pref[]): 
       const key = ingredientKey(item.name)
       let line = lines.get(key)
       if (!line) {
-        line = { key, name: item.name, parts: [], unmeasured: false, sources: [], staple: prefByKey.get(key)?.staple ?? false }
+        line = { key, name: englishName(item.name), parts: [], unmeasured: false, sources: [], staple: prefByKey.get(key)?.staple ?? false }
         lines.set(key, line)
       }
       if (item.amount === null) {
@@ -72,7 +73,7 @@ export function buildShopping(meals: Meal[], recipes: Recipe[], prefs: Pref[]): 
       part.buy = part.pack ? Math.ceil(part.need / part.pack - EPS) * part.pack : part.need
     }
   }
-  return [...lines.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'))
+  return [...lines.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }
 
 export function describeBuy(line: Line): string {
