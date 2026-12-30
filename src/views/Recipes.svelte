@@ -38,7 +38,7 @@
     {/if}
     <ul>
       {#each found as recipe (recipe.id)}
-        <li><a href="#recipes/{recipe.id}"><b>{recipe.title}</b><span class="muted small">{[recipe.ingredients.length ? '' : 'No ingredients yet', recipe.notes].filter(Boolean).join(' · ') || `${recipe.ingredients.length} ingredients`}</span></a></li>
+        <li><a href="#recipes/{recipe.id}{recipe.ingredients.length ? '' : '/edit'}"><b>{recipe.title}</b><span class="muted small">{[recipe.ingredients.length ? '' : 'No ingredients yet', recipe.notes].filter(Boolean).join(' · ') || `${recipe.ingredients.length} ingredients`}</span></a></li>
       {:else}
         <li class="muted">No recipe matches “{search}”.</li>
       {/each}

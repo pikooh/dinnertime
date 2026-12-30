@@ -36,7 +36,7 @@
           id: meal.id,
           date: meal.date,
           title: recipe?.title ?? meal.title,
-          description: recipe ? `For ${meal.servings}\n${page()}#recipes/${recipe.id}` : '',
+          description: recipe ? `For ${meal.servings}\n${page()}#${meal.date}` : '',
         }
       })
   }

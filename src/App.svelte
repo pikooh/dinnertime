@@ -2,14 +2,18 @@
   import { untrack } from 'svelte'
   import { app, connect, isLoaded, signIn, signOut, watchUser } from './lib/app.svelte'
   import Recipes from './views/Recipes.svelte'
+  import { isDate, today } from './lib/logic/dates'
   import RecipeEditor from './views/RecipeEditor.svelte'
+  import RecipePage from './views/RecipePage.svelte'
   import Shopping from './views/Shopping.svelte'
   import Tonight from './views/Tonight.svelte'
   import Week from './views/Week.svelte'
 
   const TABS = [['tonight', 'Tonight'], ['week', 'Week'], ['shopping', 'Shopping'], ['recipes', 'Recipes']]
   let route = $state(location.hash.slice(1) || 'tonight')
-  const [view, id] = $derived(route.split('/'))
+  // #tonight, #2026-12-30, #week, #shopping, #recipes, #recipes/new, #recipes/ID, #recipes/ID/edit, #recipes/ID/edit/2026-12-30
+  const [first, id, mode, from] = $derived(route.split('/'))
+  const view = $derived(isDate(first) ? 'tonight' : first)
 
   $effect(watchUser)
   const userId = $derived(app.user?.id)
@@ -51,9 +55,10 @@
   {:else if !isLoaded()}<p class="muted">Loading your recipes…</p>
   {:else if view === 'week'}<Week />
   {:else if view === 'shopping'}<Shopping />
-  {:else if view === 'recipes' && id}{#key id}<RecipeEditor {id} />{/key}
+  {:else if view === 'recipes' && (id === 'new' || mode === 'edit')}{#key id}<RecipeEditor {id} back={from && isDate(from) ? from : id === 'new' ? 'recipes' : `recipes/${id}`} />{/key}
+  {:else if view === 'recipes' && id}{#key id}<RecipePage {id} />{/key}
   {:else if view === 'recipes'}<Recipes />
-  {:else}<Tonight />{/if}
+  {:else}<Tonight date={isDate(first) ? first : today()} />{/if}
 </main>
 
 <style>

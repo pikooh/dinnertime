@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Check, Meal, Pref, Recipe } from '../types'
-import { addDays, weekStart } from './dates'
+import { addDays, isDate, weekStart } from './dates'
 import { importText } from './importText'
 import { formatAmount, ingredientKey, parseIngredient, parsePack, scaleLine } from './ingredients'
 import { amountsOf, buildShopping, describeBuy, describeSpare, isCovered, leftoverNotes } from './shopping'
@@ -153,6 +153,10 @@ Zubereitung
     expect(draft.ingredients).toEqual(['3 Eier', '1 EL Butter', 'Salz'])
     expect(draft.steps).toEqual(['Eier verquirlen.', 'In der Butter braten.'])
   })
+})
+
+it('recognises dates in links', () => {
+  expect(['2026-12-30', '2026-02-30', 'tonight', '2026-1-5'].map(isDate)).toEqual([true, false, false, false])
 })
 
 it('handles weeks across new year and clock changes', () => {

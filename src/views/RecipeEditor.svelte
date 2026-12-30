@@ -6,7 +6,8 @@
   import type { Recipe } from '../lib/types'
   import ConfirmButton from './ConfirmButton.svelte'
 
-  let { id }: { id: string } = $props()
+  /** `back` is the page to return to after saving or cancelling. */
+  let { id, back }: { id: string; back: string } = $props()
   const isNew = $derived(id === 'new')
 
   let title = $state('')
@@ -61,7 +62,7 @@
       steps: toLines(steps),
       notes: notes.trim(),
     }
-    if (await save('recipes', recipe)) location.hash = 'recipes'
+    if (await save('recipes', recipe)) location.hash = isNew ? `recipes/${recipe.id}` : back
   }
 </script>
 
@@ -69,7 +70,7 @@
   <div class="empty"><h2>Recipe not found</h2><a href="#recipes">All recipes</a></div>
 {:else}
   <form class="stack" onsubmit={submit}>
-    <a href="#recipes">← All recipes</a>
+    <a href="#{back}">← {isNew ? 'All recipes' : 'Back'}</a>
     <h1>{isNew ? 'New recipe' : title || 'Untitled'}</h1>
 
     {#if isNew || startedEmpty}
@@ -103,7 +104,7 @@
 
     {#if problem}<p class="note" role="alert">{problem}</p>{/if}
     <div class="row between">
-      <div class="row"><button class="primary">Save recipe</button><a class="button" href="#recipes">Cancel</a></div>
+      <div class="row"><button class="primary">Save recipe</button><a class="button" href="#{back}">Cancel</a></div>
       {#if !isNew}
         <ConfirmButton
           label="Delete recipe"

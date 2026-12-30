@@ -18,6 +18,9 @@ export function addDays(iso: string, days: number): string {
   return toIso(date)
 }
 
+/** Real dates only, so a mistyped link can't break the page. */
+export const isDate = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && toIso(fromIso(text)) === text
+
 /** Monday of that week */
 export function weekStart(iso: string): string {
   return addDays(iso, -((fromIso(iso).getDay() + 6) % 7))
