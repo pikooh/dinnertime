@@ -23,6 +23,8 @@ npm run build   # static site in dist/
 
 Data is in Firestore, with an offline copy on each device. Views never talk to a provider directly.
 
+Every push to `main` is checked, tested and published to GitHub Pages. Access rules are published separately with `npm run deploy:rules`.
+
 ## Worth knowing
 
 - Different names are different ingredients: "rote Zwiebel" and "Zwiebel" stay on separate lines. Singular and plural are matched.
@@ -32,6 +34,5 @@ Data is in Firestore, with an offline copy on each device. Views never talk to a
 
 ## Next
 
-1. Publish to GitHub Pages
-2. Bring over existing recipes
-3. Optional Google Calendar entries and recipe import by link
+1. Bring over existing recipes
+2. Optional Google Calendar entries and recipe import by link
