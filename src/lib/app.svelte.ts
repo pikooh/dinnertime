@@ -1,4 +1,6 @@
-import { store } from './services'
+import { auth, store } from './services'
+import type { User } from './services/auth'
+import { AccessDeniedError } from './services/store'
 import { today, weekStart } from './logic/dates'
 import { buildShopping, type Line } from './logic/shopping'
 import {
@@ -13,6 +15,11 @@ class AppState {
   extras = $state.raw<Extra[]>([])
   prefs = $state.raw<Pref[]>([])
   error = $state('')
+  /** undefined while we don't know yet, null when signed out */
+  user = $state.raw<User | null | undefined>(undefined)
+  denied = $state(false)
+  /** Collections that have arrived since signing in */
+  arrived = $state.raw(new Set<CollectionName>())
   /** Monday of the week shown in the Week and Shopping views */
   week = $state(weekStart(today()))
 }
@@ -20,15 +27,40 @@ class AppState {
 export const app = new AppState()
 
 const fail = (error: unknown) => {
+  if (error instanceof AccessDeniedError) {
+    app.denied = true
+    return
+  }
   app.error = error instanceof Error ? error.message : String(error)
 }
 
+store.onSyncError(fail)
+
+export const watchUser = () => auth.subscribe((user) => (app.user = user))
+
+/** Loads everything for the signed-in user. The returned function forgets it all again. */
 export function connect(): () => void {
+  app.denied = false
   const stops = COLLECTIONS.map((name) =>
-    store.subscribe(name, (items) => ((app as Record<CollectionName, unknown>)[name] = items), fail),
+    store.subscribe(
+      name,
+      (items) => {
+        ;(app as Record<CollectionName, unknown>)[name] = items
+        app.arrived = new Set(app.arrived).add(name)
+      },
+      fail,
+    ),
   )
-  return () => stops.forEach((stop) => stop())
+  return () => {
+    stops.forEach((stop) => stop())
+    for (const name of COLLECTIONS) app[name] = []
+    app.arrived = new Set()
+  }
 }
+
+export const isLoaded = () => app.arrived.size === COLLECTIONS.length
+export const signIn = () => auth.signIn().catch(fail)
+export const signOut = () => auth.signOut().catch(fail)
 
 /** Saves one item. Returns false, and shows the error, if it could not be saved. */
 export async function save<K extends CollectionName>(collection: K, item: Collections[K]): Promise<boolean> {

@@ -50,5 +50,6 @@ export function createLocalStore(storage: Storage = localStorage): Store {
     async remove(collection, id) {
       write(collection, read(collection).filter((item) => item.id !== id))
     },
+    onSyncError() {},
   }
 }

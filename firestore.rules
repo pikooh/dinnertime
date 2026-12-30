@@ -1,0 +1,19 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // The allowed email addresses are in the document access/members, field "emails".
+    // No rule covers that document, so it can only be read or changed in the Firebase console.
+    function isMember() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in get(/databases/$(database)/documents/access/members).data.emails;
+    }
+
+    match /recipes/{id} { allow read, write: if isMember(); }
+    match /meals/{id}   { allow read, write: if isMember(); }
+    match /checks/{id}  { allow read, write: if isMember(); }
+    match /extras/{id}  { allow read, write: if isMember(); }
+    match /prefs/{id}   { allow read, write: if isMember(); }
+  }
+}

@@ -1,5 +1,8 @@
 import type { CollectionName, Collections } from '../types'
 
+/** Thrown to onError when the signed-in account may not see the data. */
+export class AccessDeniedError extends Error {}
+
 /**
  * The only thing the app knows about its database.
  * To change provider, implement this interface and swap it in services/index.ts.
@@ -11,7 +14,11 @@ export interface Store {
     onItems: (items: Collections[K][]) => void,
     onError: (error: Error) => void,
   ): () => void
-  /** Creates or replaces one item. */
+  /**
+   * Creates or replaces one item. Resolves once the change is saved on this device, so the app keeps
+   * working offline. If a server refuses the change later, onSyncError hears about it.
+   */
   put<K extends CollectionName>(collection: K, item: Collections[K]): Promise<void>
   remove(collection: CollectionName, id: string): Promise<void>
+  onSyncError(listener: (error: Error) => void): void
 }

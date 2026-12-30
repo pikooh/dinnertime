@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { app, connect } from './lib/app.svelte'
+  import { untrack } from 'svelte'
+  import { app, connect, isLoaded, signIn, signOut, watchUser } from './lib/app.svelte'
   import Recipes from './views/Recipes.svelte'
   import RecipeEditor from './views/RecipeEditor.svelte'
   import Shopping from './views/Shopping.svelte'
@@ -10,16 +11,20 @@
   let route = $state(location.hash.slice(1) || 'tonight')
   const [view, id] = $derived(route.split('/'))
 
-  $effect(connect)
+  $effect(watchUser)
+  const userId = $derived(app.user?.id)
+  $effect(() => {
+    if (userId) return untrack(connect)
+  })
 </script>
 
 <svelte:window onhashchange={() => { route = location.hash.slice(1) || 'tonight'; scrollTo(0, 0) }} />
 
-<nav aria-label="Main">
+<nav aria-label="Main" class={{ bare: !userId || app.denied }}>
   <strong>Dinnertime</strong>
-  {#each TABS as [name, label]}
+  {#if userId && !app.denied}{#each TABS as [name, label]}
     <a href="#{name}" aria-current={view === name ? 'page' : undefined}>{label}</a>
-  {/each}
+  {/each}{/if}
 </nav>
 
 {#if app.error}
@@ -30,7 +35,21 @@
 {/if}
 
 <main>
-  {#if view === 'week'}<Week />
+  {#if app.user === undefined}<p class="muted">Loading…</p>
+  {:else if app.user === null}
+    <div class="empty">
+      <h1>What’s for dinner?</h1>
+      <p>Sign in to see your recipes, week plan and shopping list.</p>
+      <button class="primary" onclick={signIn}>Sign in with Google</button>
+    </div>
+  {:else if app.denied}
+    <div class="empty">
+      <h1>No access</h1>
+      <p>{app.user.email} is not on the list for this kitchen. If you have another Google account, sign out and try that one.</p>
+      <button class="primary" onclick={signOut}>Sign out</button>
+    </div>
+  {:else if !isLoaded()}<p class="muted">Loading your recipes…</p>
+  {:else if view === 'week'}<Week />
   {:else if view === 'shopping'}<Shopping />
   {:else if view === 'recipes' && id}{#key id}<RecipeEditor {id} />{/key}
   {:else if view === 'recipes'}<Recipes />
@@ -48,7 +67,7 @@
   .error button { color: var(--ink); }
   @media (max-width: 600px) {
     nav { position: fixed; inset: auto 0 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); justify-content: space-around; }
-    nav strong { display: none; }
+    nav:not(.bare) strong { display: none; }
     nav a { padding: 11px 12px; }
     main { padding: 24px 16px calc(96px + env(safe-area-inset-bottom)); }
   }

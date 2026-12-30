@@ -7,3 +7,5 @@ dist
 # Exports contain personal recipes and plans
 dinnertime-export-*.json
 .idea
+.firebase
+*-debug.log

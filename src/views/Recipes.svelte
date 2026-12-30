@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app } from '../lib/app.svelte'
+  import { app, signOut } from '../lib/app.svelte'
   import { exportAll, importAll } from '../lib/backup'
   import { hasSamples, removeSamples } from '../lib/samples'
   import ConfirmButton from './ConfirmButton.svelte'
@@ -43,7 +43,7 @@
 
   <section class="empty">
     <h2>Backup</h2>
-    <p>For now everything is stored in this browser only. Export a copy before clearing your browser data.</p>
+    <p>Save a copy of everything in one file, or bring one back.</p>
     <div class="row">
       <button onclick={exportAll}>Export everything</button>
       <label class="button">Import a file<input id="restore" type="file" accept=".json,application/json" onchange={restore} /></label>
@@ -51,6 +51,10 @@
     </div>
     {#if message}<p role="status">{message}</p>{/if}
   </section>
+  <div class="row between muted">
+    <span>{app.user?.email ? `Signed in as ${app.user.email}` : app.user?.name}</span>
+    {#if app.user?.email}<button class="plain" onclick={signOut}>Sign out</button>{/if}
+  </div>
 </div>
 
 <style>

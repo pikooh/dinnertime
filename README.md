@@ -4,8 +4,11 @@ Recipes, week plan, shopping list and leftover notes for a two-person household.
 
 ```bash
 npm install
-npm run dev     # http://localhost:5173
+npm run dev        # http://localhost:5173, with the real login and database
+npm run dev:local  # same, but data stays in the browser and no account is needed
 npm test        # shopping, leftover and import logic
+npm run test:rules    # access rules, against a local emulator (needs Java)
+npm run deploy:rules  # publish firestore.rules
 npm run check   # types
 npm run build   # static site in dist/
 ```
@@ -13,11 +16,12 @@ npm run build   # static site in dist/
 ## How it fits together
 
 - `src/lib/logic/`: plain functions, no UI or storage. Reads ingredient lines, adds them up, works out leftovers.
-- `src/lib/services/`: the database behind one small `Store` interface. `index.ts` picks the provider.
+- `src/lib/services/`: login and database behind two small interfaces, `Auth` and `Store`. `index.ts` picks the providers.
+- `firestore.rules`: who may read and write. The allowed email addresses are in the database itself, in `access/members`.
 - `src/lib/app.svelte.ts`: live data shared by the views.
 - `src/views/`: Tonight, Week, Shopping, Recipes.
 
-Data is currently kept in the browser's local storage. Views never talk to a provider directly.
+Data is in Firestore, with an offline copy on each device. Views never talk to a provider directly.
 
 ## Worth knowing
 
@@ -28,7 +32,6 @@ Data is currently kept in the browser's local storage. Views never talk to a pro
 
 ## Next
 
-1. Firebase: Google login, shared data, access rules
-2. Publish to GitHub Pages
-3. Bring over existing recipes
-4. Optional Google Calendar entries and recipe import by link
+1. Publish to GitHub Pages
+2. Bring over existing recipes
+3. Optional Google Calendar entries and recipe import by link
