@@ -1,0 +1,38 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #101c15);
+  --soft: light-dark(#e9f3e1, #1b2d22);
+  --line: light-dark(#cfdfc6, #30463a);
+  --ink: light-dark(#14261b, #eaf3e6);
+  --muted: light-dark(#4f6456, #a5b9aa);
+  --green: light-dark(#1d5637, #1d5637);
+  --link: light-dark(#1d5637, #a6d88a);
+  --tomato: light-dark(#c8341c, #ff8a70);
+  --note: light-dark(#fff0c2, #4a3d12);
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'Figtree Variable', system-ui, sans-serif; overflow-wrap: break-word; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.05; font-weight: 750; text-wrap: balance; }
+h2 { font-size: 20px; line-height: 1.25; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--link); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button, .button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button:hover, .button:hover { background: var(--soft); }
+button.primary, .button.primary { background: var(--green); border-color: var(--green); color: #fff; font-weight: 650; }
+button.plain { border-color: transparent; background: none; color: var(--link); padding-inline: 8px; }
+button.danger { color: var(--tomato); }
+button:disabled { opacity: 0.5; cursor: default; }
+input:not([type='checkbox']), textarea, select { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+textarea { display: block; resize: vertical; }
+input[type='checkbox'] { width: 24px; height: 24px; margin: 0; accent-color: #1d5637; flex: none; }
+:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
+label > span { display: block; font-weight: 650; margin-bottom: 4px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.between { justify-content: space-between; }
+.stack { display: grid; gap: 16px; }
+.note { background: var(--note); border-radius: 8px; padding: 8px 12px; }
+.empty { background: var(--soft); border-radius: 16px; padding: 28px 20px; display: grid; gap: 14px; justify-items: start; }
