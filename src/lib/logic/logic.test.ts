@@ -22,6 +22,20 @@ describe('parseIngredient', () => {
     ['2 dl Rahm', 200, 'ml', 'Rahm'],
     ['1 ½ Gurken', 1.5, 'count', 'Gurken'],
     ['1 1/2 Gurken', 1.5, 'count', 'Gurken'],
+    ['2 Zehe/n Knoblauch', 2, 'Zehe', 'Knoblauch'],
+    ['2 garlic cloves, minced', 2, 'Zehe', 'garlic'],
+    ['1 kl. Dose/n Mais', 1, 'Dose', 'Mais'],
+    ['1/2 c. heavy cream', 0.5, 'Tasse', 'heavy cream'],
+    ['1 EL, gehäuft Tomatenmark', 3, 'TL', 'Tomatenmark'],
+    ['1 (15 ounce) can chickpeas, drained', 1, 'Dose', 'chickpeas'],
+    ['200g/ 7oz chicken breast', 200, 'g', 'chicken breast'],
+    ['3 m.-große Zwiebeln', 3, 'count', 'Zwiebeln'],
+    ['Pinch of garlic powder', 1, 'Prise', 'garlic powder'],
+    ['2 cups Mayo ((or store-bought))', 2, 'Tasse', 'Mayo'],
+    ['½ Kopf Brokkoli', 0.5, 'count', 'Brokkoli'],
+    ['~3 Eier', 3, 'count', 'Eier'],
+    ['8 ounces pasta', 226.8, 'g', 'pasta'],
+    ['2 tablespoons olive oil', 6, 'TL', 'olive oil'],
     ['½ Gurke', 0.5, 'count', 'Gurke'],
     ['eine halbe Gurke', 0.5, 'count', 'Gurke'],
     ['2-3 Tomaten', 3, 'count', 'Tomaten'],
@@ -37,12 +51,14 @@ describe('parseIngredient', () => {
   })
   it('keeps lines without an amount whole', () => {
     expect(parseIngredient('Salz, Pfeffer')).toMatchObject({ amount: null, name: 'Salz, Pfeffer', heading: false })
+    expect(parseIngredient('Parsley, for garnish')).toMatchObject({ name: 'Parsley', note: 'for garnish' })
     expect(parseIngredient('Sauce:').heading).toBe(true)
   })
 })
 
 it('matches singular and plural', () => {
-  for (const [a, b] of [['Gurke', 'Gurken'], ['Zwiebel', 'zwiebeln'], ['Ei', 'Eier'], ['tomato', 'tomatoes'], ['onion', 'onions']])
+  for (const [a, b] of [['Gurke', 'Gurken'], ['Zwiebel', 'zwiebeln'], ['Ei', 'Eier'], ['tomato', 'tomatoes'], ['onion', 'onions'],
+    ['cucumber', 'Gurken'], ['Rüebli', 'carrots'], ['Sahne', 'Rahm'], ['Süßkartoffeln', 'sweet potato'], ['Crème fraîche', 'Creme Fraiche']])
     expect(ingredientKey(a)).toBe(ingredientKey(b))
 })
 
@@ -75,6 +91,13 @@ describe('shopping list', () => {
   it('uses the pack size', () => {
     const prefs: Pref[] = [{ id: 'feta', key: 'feta', staple: false, pack: { dim: 'g', amount: 200 } }]
     expect(describeBuy(find(buildShopping(meals, recipes, prefs), 'feta'))).toBe('2 × 200 g + 1 EL')
+  })
+  it('reads salt and pepper as two things and never buys water', () => {
+    const lines = buildShopping([meal('S', MON)], [recipe('S', ['Salt and freshly ground black pepper, to taste', '1 l Wasser', 'Pfeffer'])], [])
+    expect(lines.map((line) => line.key)).toEqual(['pfeffer', 'salz'])
+  })
+  it('keeps "rote Zwiebel" apart from "Zwiebel"', () => {
+    expect(ingredientKey('red onions')).not.toBe(ingredientKey('onions'))
   })
   it('scales to servings', () => {
     const lines = buildShopping([meal('Tzatziki', MON, 4)], recipes, [])

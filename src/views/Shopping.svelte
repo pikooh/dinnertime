@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { app, checkFor, linesFor, makeCheck, newId, orphansIn, prefFor, remove, save } from '../lib/app.svelte'
+  import { app, checkFor, incompleteIn, linesFor, makeCheck, newId, prefFor, remove, save } from '../lib/app.svelte'
   import { shortDay } from '../lib/logic/dates'
   import { formatAmount, parsePack } from '../lib/logic/ingredients'
   import { amountsOf, describeBuy, describeSpare, isCovered, type Line } from '../lib/logic/shopping'
   import WeekPicker from './WeekPicker.svelte'
 
   const lines = $derived(linesFor(app.week))
-  const orphans = $derived(orphansIn(app.week))
+  const incomplete = $derived(incompleteIn(app.week))
   const extras = $derived(app.extras.filter((extra) => extra.week === app.week))
   const stateOf = (line: Line) => {
     const check = checkFor(app.week, line.key)
@@ -97,10 +97,10 @@
     <button onclick={copy} disabled={!left}>{copied || 'Copy list'}</button>
   </div>
 
-  {#if orphans.length}
-    <p class="note" role="alert">Missing from this list, because the recipe was deleted: {orphans.map((meal) => meal.title).join(', ')}.</p>
+  {#if incomplete.length}
+    <p class="note" role="alert">Missing from this list, because no ingredients are saved: {incomplete.map((meal) => meal.title).join(', ')}.</p>
   {/if}
-  {#if !lines.length}
+  {#if !lines.length && !incomplete.length}
     <div class="empty"><p>No recipes are planned for this week yet.</p><a class="button primary" href="#week">Plan the week</a></div>
   {/if}
 

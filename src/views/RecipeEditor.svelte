@@ -18,6 +18,7 @@
   let pasted = $state('')
   let problem = $state('')
   let filled = $state(false)
+  let startedEmpty = $state(false)
 
   // Fill the form once, when the recipe has arrived. Later changes must not overwrite what is being typed.
   $effect.pre(() => {
@@ -27,6 +28,7 @@
     ;({ title, servings, sourceUrl, notes } = recipe)
     ingredients = recipe.ingredients.join('\n')
     steps = recipe.steps.join('\n')
+    startedEmpty = !recipe.ingredients.length
     filled = true
   })
 
@@ -36,9 +38,9 @@
 
   function usePasted() {
     const draft = importText(pasted)
-    title = draft.title || title
+    title = isNew ? draft.title || title : title
     servings = draft.servings ?? servings
-    sourceUrl = draft.sourceUrl || sourceUrl
+    sourceUrl = sourceUrl || draft.sourceUrl
     ingredients = draft.ingredients.join('\n')
     steps = draft.steps.join('\n')
     pasted = ''
@@ -70,7 +72,7 @@
     <a href="#recipes">← All recipes</a>
     <h1>{isNew ? 'New recipe' : title || 'Untitled'}</h1>
 
-    {#if isNew}
+    {#if isNew || startedEmpty}
       <section class="empty">
         <label for="pasted"><span>Paste a whole recipe</span>Copy the text from a website or document. You can fix the result below before saving.</label>
         <textarea id="pasted" rows="5" bind:value={pasted}></textarea>
@@ -83,6 +85,7 @@
       <label><span>Servings</span><input id="servings" type="number" min="1" step="1" bind:value={servings} /></label>
     </div>
     <label><span>Link to the original</span><input id="source" type="url" placeholder="https://" bind:value={sourceUrl} /></label>
+    {#if /^https?:\/\//.test(sourceUrl)}<a href={sourceUrl} target="_blank" rel="noreferrer">Open the original</a>{/if}
     <label><span>Our notes</span><textarea id="notes" rows="2" placeholder="Less salt, 10 minutes longer" bind:value={notes}></textarea></label>
 
     <div class="columns">

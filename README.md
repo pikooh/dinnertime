@@ -25,9 +25,11 @@ Data is in Firestore, with an offline copy on each device. Views never talk to a
 
 Every push to `main` is checked, tested and published to GitHub Pages. Access rules are published separately with `npm run deploy:rules`.
 
+`npm run import:links` fetches recipes listed in `private/links.txt` and writes an import file. `private/` is never committed.
+
 ## Worth knowing
 
-- Different names are different ingredients: "rote Zwiebel" and "Zwiebel" stay on separate lines. Singular and plural are matched.
+- Names that mean the same ("Rahm", "Sahne", "cream") are listed in `src/lib/logic/synonyms.ts`. Anything not listed there stays on its own line. "Rote Zwiebel" and "Zwiebel" are kept apart on purpose.
 - Different units are shown side by side, never converted (200 g + 1 EL).
 - Weeks run Monday to Sunday. Leftovers are not carried into the next week.
 - Never commit exports: this repo is meant to be public.

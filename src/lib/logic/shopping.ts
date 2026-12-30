@@ -1,5 +1,5 @@
 import type { Check, Meal, Pref, Recipe } from '../types'
-import { defaultPack, formatAmount, ingredientKey, parseIngredient } from './ingredients'
+import { defaultPack, formatAmount, ingredientKey, shoppingItems } from './ingredients'
 import { shortDay } from './dates'
 
 const EPS = 0.001
@@ -42,9 +42,7 @@ export function buildShopping(meals: Meal[], recipes: Recipe[], prefs: Pref[]): 
     if (!recipe) continue
     const factor = meal.servings / (recipe.servings || 1)
 
-    for (const raw of recipe.ingredients) {
-      const item = parseIngredient(raw)
-      if (item.heading || !item.name) continue
+    for (const item of recipe.ingredients.flatMap(shoppingItems)) {
       const key = ingredientKey(item.name)
       let line = lines.get(key)
       if (!line) {
@@ -53,7 +51,7 @@ export function buildShopping(meals: Meal[], recipes: Recipe[], prefs: Pref[]): 
       }
       if (item.amount === null) {
         line.unmeasured = true
-        line.sources.push({ date: meal.date, title: recipe.title, text: raw.trim() })
+        line.sources.push({ date: meal.date, title: recipe.title, text: 'some' })
         continue
       }
       const amount = item.amount * factor

@@ -4,7 +4,8 @@ dist
 *.local
 .env
 .env.*
-# Exports contain personal recipes and plans
+# Personal recipes and plans: never publish
+private/
 dinnertime-export-*.json
 .idea
 .firebase

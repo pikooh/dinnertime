@@ -7,9 +7,12 @@
 
   let search = $state('')
   let message = $state('')
+  let onlyIncomplete = $state(false)
+  const incomplete = $derived(app.recipes.filter((recipe) => !recipe.ingredients.length).length)
   const found = $derived.by(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean)
     return app.recipes
+      .filter((recipe) => !(onlyIncomplete && incomplete) || !recipe.ingredients.length)
       .filter((recipe) => {
         const text = [recipe.title, recipe.notes, ...recipe.ingredients].join(' ').toLowerCase()
         return words.every((word) => text.includes(word))
@@ -30,9 +33,12 @@
 
   {#if app.recipes.length}
     <input id="recipe-search" type="search" aria-label="Search recipes" placeholder="Search by name or ingredient" bind:value={search} />
+    {#if incomplete}
+      <label class="row"><input id="only-incomplete" type="checkbox" bind:checked={onlyIncomplete} /> Only show the {incomplete} without ingredients</label>
+    {/if}
     <ul>
       {#each found as recipe (recipe.id)}
-        <li><a href="#recipes/{recipe.id}"><b>{recipe.title}</b><span class="muted small">{recipe.notes || `${recipe.ingredients.length} ingredients`}</span></a></li>
+        <li><a href="#recipes/{recipe.id}"><b>{recipe.title}</b><span class="muted small">{[recipe.ingredients.length ? '' : 'No ingredients yet', recipe.notes].filter(Boolean).join(' · ') || `${recipe.ingredients.length} ingredients`}</span></a></li>
       {:else}
         <li class="muted">No recipe matches “{search}”.</li>
       {/each}

@@ -86,8 +86,9 @@ export const recipeOf = (meal: Meal) => app.recipes.find((recipe) => recipe.id =
 
 const mealsIn = (monday: string) => app.meals.filter((meal) => weekStart(meal.date) === monday)
 export const linesFor = (monday: string): Line[] => buildShopping(mealsIn(monday), app.recipes, app.prefs)
-/** Planned meals whose recipe has been deleted, so their ingredients are unknown. */
-export const orphansIn = (monday: string) => mealsIn(monday).filter((meal) => meal.recipeId && !recipeOf(meal))
+/** Planned meals that add nothing to the shopping list, because the recipe is deleted or has no ingredients. */
+export const incompleteIn = (monday: string) =>
+  mealsIn(monday).filter((meal) => meal.recipeId && !recipeOf(meal)?.ingredients.length)
 
 /** Safe as a document id in any database: no slashes. */
 const checkId = (week: string, key: string) => `${week}_${encodeURIComponent(key)}`

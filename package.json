@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run src",
     "test:rules": "npx firebase-tools emulators:exec --project demo-dinnertime --only firestore \"vitest run tests\"",
+    "import:links": "node scripts/import-links.ts",
     "deploy:rules": "npx firebase-tools deploy --only firestore:rules",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },

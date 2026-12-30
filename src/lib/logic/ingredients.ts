@@ -1,4 +1,7 @@
 /** Reading and writing ingredient lines, in German and English. */
+import { ingredientKey } from './synonyms.ts'
+
+export { ingredientKey }
 
 export interface Ingredient {
   /** null when the recipe gives no amount ("Salz") */
@@ -24,35 +27,40 @@ const UNITS = new Map<string, Unit>()
 function unit(dim: string, factor: number, words: string) {
   for (const word of words.split(' ')) UNITS.set(word, { dim, factor })
 }
-unit('g', 1, 'g gr gramm gram grams')
+unit('g', 1, 'g gr gm gramm gram grams')
 unit('g', 1000, 'kg kilo')
+unit('g', 28.35, 'oz ounce ounces')
+unit('g', 453.6, 'lb lbs pound pounds')
 unit('ml', 1, 'ml')
 unit('ml', 10, 'cl')
 unit('ml', 100, 'dl')
-unit('ml', 1000, 'l liter litre')
-unit('TL', 1, 'tl teelöffel kl kaffeelöffel tsp')
-unit('TL', 3, 'el esslöffel tbsp')
-unit('count', 1, 'stück stücke stk st pc pcs')
+unit('ml', 1000, 'l liter litre liters litres')
+unit('TL', 1, 'tl teelöffel kl kaffeelöffel tsp teaspoon teaspoons')
+unit('TL', 3, 'el esslöffel tbsp tbsps tablespoon tablespoons')
+unit('ml', 473, 'pint pints')
+unit('count', 1, 'stück stücke stk st pc pcs kopf köpfe head heads')
 unit('Bund', 1, 'bund bunch')
 unit('Dose', 1, 'dose dosen can cans tin tins')
-unit('Pack', 1, 'pack packung packungen päckli päckchen pck pkg beutel')
+unit('Pack', 1, 'pack packung packungen päckli päckchen pck pkg pkt packet package beutel')
 unit('Glas', 1, 'glas gläser jar jars')
 unit('Becher', 1, 'becher')
 unit('Zehe', 1, 'zehe zehen clove cloves')
-unit('Scheibe', 1, 'scheibe scheiben slice slices')
-unit('Zweig', 1, 'zweig zweige sprig sprigs')
-unit('Prise', 1, 'prise prisen pinch')
+unit('Scheibe', 1, 'scheibe scheiben tranche tranchen slice slices')
+unit('Zweig', 1, 'zweig zweige zweiglein sprig sprigs')
+unit('Prise', 1, 'prise prisen pinch pinches dash msp')
 unit('Handvoll', 1, 'handvoll handful')
-unit('Tasse', 1, 'tasse tassen cup cups')
+unit('Stange', 1, 'stange stangen stalk stalks')
+unit('Kugel', 1, 'kugel kugeln')
+unit('Tasse', 1, 'tasse tassen cup cups c')
 
 /** You can't buy half of these. */
-const WHOLE_ONLY = new Set(['count', 'Bund', 'Dose', 'Pack', 'Glas', 'Becher'])
+const WHOLE_ONLY = new Set(['count', 'Bund', 'Dose', 'Pack', 'Glas', 'Becher', 'Stange', 'Kugel'])
 export const defaultPack = (dim: string): number | null => (WHOLE_ONLY.has(dim) ? 1 : null)
 
 const GLYPHS: Record<string, number> = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 1 / 8 }
 const NUM = String.raw`(?:\d+\s+\d+\/\d+|\d+\s*[½¼¾⅓⅔⅛]|\d+\/\d+|[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?)`
 const LINE = new RegExp(
-  String.raw`^(?:ca\.?|circa|etwa|ungefähr|about)?\s*(${NUM})(?:\s*(?:-|–|bis|to)\s*(${NUM}))?\s*(.*)$`,
+  String.raw`^(?:~|ca\.?|circa|etwa|ungefähr|about)?\s*(${NUM})(?:\s*(?:-|–|bis|to)\s*(${NUM}))?\s*(.*)$`,
   'iu',
 )
 
@@ -68,61 +76,95 @@ function toNumber(text: string): number {
   return total
 }
 
+const SIZE = String.raw`(?:small|medium|large|big|ripe|fresh|freshly|kl\.|gr\.|m\.-große[rsn]?|(?:klein|groß|gross|mittelgroß|mittelgross|mittler|reif|frisch)e[rsn]?)`
+const PREPARED = String.raw`(?:(?:finely|thinly|roughly|coarsely|freshly)\s+)?(?:chopped|sliced|diced|minced|grated|shredded|gehackte[rsn]?|geriebene[rsn]?)`
+/** Words before the name that don't change what to buy: "small", "chopped", "frische". */
+const DESCRIPTION = new RegExp(String.raw`^(${SIZE}|${PREPARED})[,\s]+(?=\S)`, 'iu')
+const NO_AMOUNT = /^(etwas|wenig|ein wenig|einige|some|a little|n\.\s*b\.)\s+/i
+
+/** "Parsley, for garnish", "Salt, to taste" */
+const PURPOSE = /,\s*((?:for|to|zum|zur|nach)\s.*)$/i
+
+function takeDescriptions(text: string, notes: string[]): string {
+  for (let match = DESCRIPTION.exec(text); match; match = DESCRIPTION.exec(text)) {
+    notes.push(match[1])
+    text = text.slice(match[0].length)
+  }
+  return text
+}
+
+/** "Zwiebel(n)" and "Zehe/n", as Chefkoch writes them → "Zwiebeln", "Zehen" */
+export const joinPlurals = (text: string) =>
+  text.replace(/(\p{L})(?:\((n|en|e|er|s|se|es)\)|\/(n|en|e)(?=\s|$))/gu, (_, letter, a, b) => letter + (a ?? b))
+
 export function parseIngredient(raw: string): Ingredient {
-  const text = raw
+  const text = joinPlurals(raw)
     .trim()
-    .replace(/^[-•*–]\s*/, '')
+    .replace(/^[-•*–▢]\s*/, '')
+    .replace(/^((?:(?:small|large)\s+)?(?:pinch|dash|handful)\b)/i, '1 $1')
+    // "200g/ 7oz chicken" gives the amount twice; keep the first
+    .replace(/^(\d+\s*\p{L}+)\s*\/\s*[\d.]+\s*(?:oz|lb|g|ml|cups?)\b/iu, '$1')
     .replace(/(\d)['’](\d{3})/g, '$1$2')
     .replace(/^(?:eine?\s+)?halbe[rs]?\s+/i, '½ ')
     .replace(/^half an?\s+/i, '½ ')
   const match = LINE.exec(text)
   if (!match) {
     const heading = text.endsWith(':')
-    const { name, note } = splitNote(text.replace(/^(etwas|wenig|ein wenig|some|a little)\s+/i, ''), false)
-    return { qty: null, unit: '', dim: 'some', amount: null, name, note, heading }
+    const described: string[] = []
+    const { name, note } = splitNote(takeDescriptions(text.replace(NO_AMOUNT, ''), described).replace(PURPOSE, (_, purpose) => {
+      described.push(purpose)
+      return ''
+    }), false)
+    return { qty: null, unit: '', dim: 'some', amount: null, name, note: joinNotes(described, note), heading }
   }
 
   // For a range, plan for the larger amount.
   const qty = toNumber(match[2] ?? match[1])
-  let rest = match[3]
+  const described: string[] = []
+  // "1 (15 ounce) can chickpeas"
+  let rest = match[3].replace(/^\(([^()]*)\)\s*/, (_, inner) => {
+    described.push(inner)
+    return ''
+  })
+  rest = takeDescriptions(rest, described)
   let unitText = ''
   let found: Unit = { dim: 'count', factor: 1 }
-  const word = /^(\p{L}+)\.?(?:\s+|$)(.*)$/u.exec(rest)
+  const word = /^(\p{L}+)\.?(?:,?\s*(?:gestr\.|gehäuft|heaped))?(?:\s+|$)(.*)$/u.exec(rest)
   const known = word && word[2] ? UNITS.get(word[1].toLowerCase()) : undefined
   if (word && known) {
     unitText = known.dim === 'count' ? '' : word[1]
     found = known
     rest = word[2].replace(/^of\s+/i, '')
+    if (known.dim === 'g') rest = rest.replace(/^(?:can|cans|tin|tins)\s+(?:of\s+)?/i, '')
   }
-  const { name, note } = splitNote(rest, true)
-  return { qty, unit: unitText, dim: found.dim, amount: qty * found.factor, name, note, heading: false }
+  const { name, note } = splitNote(takeDescriptions(rest, described), true)
+  const item = { qty, unit: unitText, dim: found.dim, amount: qty * found.factor, name, note: joinNotes(described, note), heading: false }
+  // "2 Knoblauchzehen" and "2 garlic cloves" mean the same as "2 Zehen Knoblauch"
+  if (/^(knoblauchzehen?|garlic cloves?)$/i.test(name) && ['count', 'Zehe'].includes(item.dim))
+    return { ...item, dim: 'Zehe', unit: /^k/i.test(name) ? 'Zehen' : 'cloves', name: /^k/i.test(name) ? 'Knoblauch' : 'garlic' }
+  return item
 }
+
+const joinNotes = (described: string[], note: string) => [...described, note].filter(Boolean).join(', ')
 
 /** "Zwiebeln (rot), gehackt" → name "Zwiebeln", note "rot, gehackt" */
 function splitNote(text: string, atComma: boolean): { name: string; note: string } {
   const notes: string[] = []
-  let name = text.replace(/\(([^)]*)\)/g, (_, inner) => {
-    notes.push(inner.trim())
-    return ' '
-  })
+  let name = text
+  // From the inside out, since some sites write ((optional))
+  for (let before = ''; before !== name; ) {
+    before = name
+    name = name.replace(/\(([^()]*)\)/g, (_, inner) => {
+      if (inner.trim()) notes.unshift(inner.trim().replace(/^,\s*/, ''))
+      return ' '
+    })
+  }
   const comma = atComma ? name.indexOf(',') : -1
   if (comma > 0) {
     notes.push(name.slice(comma + 1).trim())
     name = name.slice(0, comma)
   }
   return { name: name.replace(/\s+/g, ' ').trim(), note: notes.filter(Boolean).join(', ') }
-}
-
-const IRREGULAR: Record<string, string> = { eier: 'ei', eggs: 'egg', äpfel: 'apfel', nüsse: 'nuss' }
-
-/** Same key = same ingredient, so "Gurke" and "Gurken" end up on one line. */
-export function ingredientKey(name: string): string {
-  const key = name.toLowerCase().replace(/\s+/g, ' ').trim()
-  if (key in IRREGULAR) return IRREGULAR[key]
-  if (key.length > 4 && /[elr]n$/.test(key)) return key.slice(0, -1)
-  if (key.length > 4 && /oes$/.test(key)) return key.slice(0, -2)
-  if (key.length > 3 && /[^s]s$/.test(key)) return key.slice(0, -1)
-  return key
 }
 
 const FRACTIONS: [number, string][] = [
@@ -168,4 +210,14 @@ export function parsePack(text: string): { dim: string; amount: number } | null 
   if (!text.trim()) return null
   const { dim, amount } = parseIngredient(`${text.trim()} x`)
   return amount ? { dim, amount } : null
+}
+
+const SALT_AND_PEPPER = /^(?:salz|(?:kosher |sea )?salt)\s*(?:,|und|and|&|\+|u\.)\s*(?:\p{L}+ ){0,3}(?:pfeffer|pepper)\b/iu
+
+/** What one recipe line puts on the shopping list: usually one thing, sometimes two, and nothing for tap water. */
+export function shoppingItems(raw: string): Ingredient[] {
+  const item = parseIngredient(raw)
+  if (item.heading || !item.name || ingredientKey(item.name) === 'wasser') return []
+  if (item.qty === null && SALT_AND_PEPPER.test(item.name)) return [{ ...item, name: 'Salz' }, { ...item, name: 'Pfeffer' }]
+  return [item]
 }
