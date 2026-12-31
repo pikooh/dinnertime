@@ -38,7 +38,10 @@
     {/if}
     <ul>
       {#each found as recipe (recipe.id)}
-        <li><a href="#recipes/{recipe.id}{recipe.ingredients.length ? '' : '/edit'}"><b>{recipe.title}</b><span class="muted small">{[recipe.ingredients.length ? '' : 'No ingredients yet', recipe.notes].filter(Boolean).join(' · ') || `${recipe.ingredients.length} ingredients`}</span></a></li>
+        <li>
+          <a class="view" href="#recipes/{app.slugs.get(recipe.id)}"><b>{recipe.title}</b><span class="muted small">{[recipe.ingredients.length ? '' : 'No ingredients yet', recipe.notes].filter(Boolean).join(' · ') || `${recipe.ingredients.length} ingredients`}</span></a>
+          <a class="button" href="#recipes/{recipe.id}/edit" aria-label="Edit {recipe.title}">Edit</a>
+        </li>
       {:else}
         <li class="muted">No recipe matches “{search}”.</li>
       {/each}
@@ -64,8 +67,9 @@
 </div>
 
 <style>
-  li a { display: grid; padding: 12px 0; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
-  li a:hover b { text-decoration: underline; }
+  li { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+  .view { flex: 1; min-width: 0; display: grid; padding: 12px 0; color: inherit; text-decoration: none; }
+  .view:hover b { text-decoration: underline; }
   section { margin-top: 24px; }
   label { position: relative; overflow: hidden; }
   label input[type='file'] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

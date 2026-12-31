@@ -58,10 +58,11 @@
           {/if}
         {/each}
       </ul>
+      {#if !recipe.ingredients.length}<p class="muted">No ingredients saved for this recipe.</p>{/if}
     </section>
     <section>
       <h2>Steps</h2>
-      <ol>{#each recipe.steps as step, index}<li class="step"><b>{index + 1}</b><span>{step}</span></li>{/each}</ol>
+      <ol>{#each recipe.steps as step, index}<li class="step"><b style:min-width="{String(recipe.steps.length).length}ch">{index + 1}</b><span>{step}</span></li>{/each}</ol>
       {#if !recipe.steps.length}<p class="muted">No steps saved for this recipe.</p>{/if}
     </section>
   </div>
@@ -78,6 +79,6 @@
   .item small { display: block; font-size: 14px; color: var(--tomato); font-weight: 600; }
   .item input:checked + span { opacity: 0.5; text-decoration: line-through; }
   .step { display: flex; gap: 14px; padding: 10px 0; font-size: 18px; }
-  .step b { color: var(--link); min-width: 1ch; }
+  .step b { color: var(--link); flex: none; white-space: nowrap; }
   @media (max-width: 680px) { .cook { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
 </style>

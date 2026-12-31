@@ -1,11 +1,10 @@
 <script lang="ts">
-  import { app } from '../lib/app.svelte'
+  import type { Recipe } from '../lib/types'
   import KeepAwake from './KeepAwake.svelte'
   import RecipeCook from './RecipeCook.svelte'
 
   /** One recipe for cooking, without a planned day. */
-  let { id }: { id: string } = $props()
-  const recipe = $derived(app.recipes.find((item) => item.id === id))
+  let { recipe }: { recipe: Recipe | undefined } = $props()
   /** Only for this visit. Nothing is saved. */
   let chosen = $state<number | null>(null)
   const servings = $derived(chosen ?? recipe?.servings ?? 2)
@@ -13,7 +12,7 @@
 
 {#if recipe}
   <div class="row between top"><a href="#recipes">← All recipes</a><KeepAwake /></div>
-  <RecipeCook {recipe} {servings} editHref="#recipes/{id}/edit">
+  <RecipeCook {recipe} {servings} editHref="#recipes/{recipe.id}/edit">
     {#snippet servingsControl()}
       <span class="row servings">
         <button aria-label="Fewer servings" disabled={servings <= 1} onclick={() => (chosen = servings - 1)}>−</button>

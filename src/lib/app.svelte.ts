@@ -4,6 +4,7 @@ import type { User } from './services/auth'
 import { AccessDeniedError } from './services/store'
 import { today, weekStart } from './logic/dates'
 import { buildShopping, type Line } from './logic/shopping'
+import { recipeSlugs } from './logic/slugs'
 import {
   COLLECTIONS, type Check, type CollectionName, type Collections, type Extra, type Meal, type Pref, type Recipe,
 } from './types'
@@ -11,6 +12,8 @@ import {
 /** Live copies of everything in the store, shared by all views. */
 class AppState {
   recipes = $state.raw<Recipe[]>([])
+  /** Recipe id → its name as used in links */
+  slugs = $derived(recipeSlugs(this.recipes))
   meals = $state.raw<Meal[]>([])
   checks = $state.raw<Check[]>([])
   extras = $state.raw<Extra[]>([])
@@ -116,6 +119,9 @@ export async function remove(collection: CollectionName, id: string): Promise<vo
 }
 
 export const newId = () => crypto.randomUUID()
+/** Finds a recipe by what stands in a link: its id or its name. */
+export const recipeAt = (link: string) =>
+  app.recipes.find((recipe) => recipe.id === link) ?? app.recipes.find((recipe) => app.slugs.get(recipe.id) === link)
 export const recipeOf = (meal: Meal) => app.recipes.find((recipe) => recipe.id === meal.recipeId)
 
 const mealsIn = (monday: string) => app.meals.filter((meal) => weekStart(meal.date) === monday)

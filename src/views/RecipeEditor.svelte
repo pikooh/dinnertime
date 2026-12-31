@@ -95,7 +95,7 @@
         <p class="label">How the shopping list reads them</p>
         <ul class="small">
           {#each parsed as item}
-            <li class={{ muted: item.heading }}>{item.heading ? `${item.name} (heading)` : item.name || '?'}{#if !item.heading}<b>{item.amount === null ? 'some' : formatAmount(item.dim, item.amount)}</b>{/if}</li>
+            <li class={{ muted: item.heading }}>{item.name || '?'}{#if !item.heading}<b>{item.amount === null ? 'some' : formatAmount(item.dim, item.amount)}</b>{/if}</li>
           {:else}<li class="muted">Type an ingredient to check it here.</li>{/each}
         </ul>
       </div>

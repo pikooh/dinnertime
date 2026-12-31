@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte'
-  import { app, connect, isLoaded, signIn, signOut, watchUser } from './lib/app.svelte'
+  import { app, connect, isLoaded, recipeAt, signIn, signOut, watchUser } from './lib/app.svelte'
   import Recipes from './views/Recipes.svelte'
   import { isDate, today } from './lib/logic/dates'
   import RecipeEditor from './views/RecipeEditor.svelte'
@@ -11,9 +11,19 @@
 
   const TABS = [['tonight', 'Tonight'], ['week', 'Week'], ['shopping', 'Shopping'], ['recipes', 'Recipes']]
   let route = $state(location.hash.slice(1) || 'tonight')
-  // #tonight, #2026-12-30, #week, #shopping, #recipes, #recipes/new, #recipes/ID, #recipes/ID/edit, #recipes/ID/edit/2026-12-30
+  // #tonight, #2026-12-30, #week, #shopping, #recipes, #recipes/new, #recipes/NAME, #recipes/ID, #recipes/ID/edit, #recipes/ID/edit/2026-12-30
   const [first, id, mode, from] = $derived(route.split('/'))
   const view = $derived(isDate(first) ? 'tonight' : first)
+
+  // Links work with the name or the id. Show the name while reading, and the id while editing, since the name may change.
+  const recipe = $derived(view === 'recipes' && id && id !== 'new' ? recipeAt(id) : undefined)
+  $effect(() => {
+    if (!recipe) return
+    const link = mode === 'edit' ? recipe.id : app.slugs.get(recipe.id)!
+    if (link === id) return
+    route = [first, link, mode, from].filter(Boolean).join('/')
+    history.replaceState(history.state, '', `#${route}`)
+  })
 
   $effect(watchUser)
   const userId = $derived(app.user?.id)
@@ -56,7 +66,7 @@
   {:else if view === 'week'}<Week />
   {:else if view === 'shopping'}<Shopping />
   {:else if view === 'recipes' && (id === 'new' || mode === 'edit')}{#key id}<RecipeEditor {id} back={from && isDate(from) ? from : id === 'new' ? 'recipes' : `recipes/${id}`} />{/key}
-  {:else if view === 'recipes' && id}{#key id}<RecipePage {id} />{/key}
+  {:else if view === 'recipes' && id}{#key recipe?.id}<RecipePage {recipe} />{/key}
   {:else if view === 'recipes'}<Recipes />
   {:else}<Tonight date={isDate(first) ? first : today()} />{/if}
 </main>

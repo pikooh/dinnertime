@@ -38,7 +38,7 @@
           {#each app.meals.filter((meal) => meal.date === day).sort(byDate) as meal (meal.id)}
             <div class="meal">
               <b>
-                {#if recipeOf(meal)}<a href="#recipes/{meal.recipeId}">{recipeOf(meal)?.title}</a>{:else}{meal.title}{/if}
+                {#if recipeOf(meal)}<a href="#recipes/{app.slugs.get(meal.recipeId!)}">{recipeOf(meal)?.title}</a>{:else}{meal.title}{/if}
               </b>
               <div class="row">
                 {#if meal.recipeId}
