@@ -51,5 +51,8 @@ export function createLocalStore(storage: Storage = localStorage): Store {
       write(collection, read(collection).filter((item) => item.id !== id))
     },
     onSyncError() {},
+    // There are no accounts here, and this is the only copy.
+    flush: async () => true,
+    async clear() {},
   }
 }

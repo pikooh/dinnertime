@@ -14,6 +14,8 @@ export function exportAll() {
 
 const isText = (value: unknown) => typeof value === 'string'
 const isTextList = (value: unknown) => Array.isArray(value) && value.every(isText)
+/** What the database accepts as an id */
+const isId = (value: unknown) => typeof value === 'string' && /^(?!\.{1,2}$)(?!__.*__$)[^/]+$/.test(value)
 const VALID: { [K in CollectionName]: (item: any) => boolean } = {
   recipes: (r) => isText(r.title) && r.servings > 0 && isTextList(r.ingredients) && isTextList(r.steps) && isText(r.notes) && isText(r.sourceUrl),
   meals: (m) => /^\d{4}-\d\d-\d\d$/.test(m.date) && isText(m.title) && m.servings > 0 && (m.recipeId === null || isText(m.recipeId)),
@@ -33,7 +35,7 @@ export async function importAll(text: string): Promise<string> {
   if (file?.app !== 'dinnertime' || file.version !== 1 || !file.data) return 'That is not a Dinnertime export. Nothing was changed.'
   for (const name of COLLECTIONS) {
     const items = file.data[name] ?? []
-    if (!Array.isArray(items) || !items.every((item) => item && isText(item.id) && item.id && VALID[name](item)))
+    if (!Array.isArray(items) || !items.every((item) => item && isId(item.id) && VALID[name](item)))
       return `Some ${name} in that file are damaged. Nothing was changed.`
   }
   let count = 0

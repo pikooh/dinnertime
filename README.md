@@ -7,7 +7,7 @@ npm install
 npm run dev        # http://localhost:5173, with the real login and database
 npm run dev:local  # same, but data stays in the browser and no account is needed
 npm test        # shopping, leftover and import logic
-npm run test:rules    # access rules, against a local emulator (needs Java)
+npm run test:rules    # access rules, against a local emulator (needs Java 25)
 npm run deploy:rules  # publish firestore.rules
 npm run check   # types
 npm run build   # static site in dist/
@@ -21,9 +21,9 @@ npm run build   # static site in dist/
 - `src/lib/app.svelte.ts`: live data shared by the views.
 - `src/views/`: Tonight, Week, Shopping, Recipes.
 
-Data is in Firestore, with an offline copy on each device. Views never talk to a provider directly.
+Data is in Firestore, with an offline copy on each device until you sign out. Views never talk to a provider directly.
 
-Every push to `main` is checked, tested and published to GitHub Pages. Access rules are published separately with `npm run deploy:rules`.
+Every push to `main` is checked, tested (access rules too) and published to GitHub Pages. The rules themselves are published separately with `npm run deploy:rules`.
 
 `npm run import:links` fetches recipes listed in `private/links.txt` and writes an import file. `private/` is never committed.
 

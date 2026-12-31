@@ -21,4 +21,8 @@ export interface Store {
   put<K extends CollectionName>(collection: K, item: Collections[K]): Promise<void>
   remove(collection: CollectionName, id: string): Promise<void>
   onSyncError(listener: (error: Error) => void): void
+  /** Waits a moment for changes to reach the server. Returns false if some have not. */
+  flush(): Promise<boolean>
+  /** Deletes the copy on this device, including changes that never reached the server. Stop all subscriptions first. */
+  clear(): Promise<void>
 }

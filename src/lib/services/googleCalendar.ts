@@ -129,5 +129,9 @@ export function createGoogleCalendar(getToken: () => Promise<string | null>): Ca
         }
       }
     },
+
+    disconnect() {
+      token = null
+    },
   }
 }

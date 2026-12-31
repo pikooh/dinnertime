@@ -1,17 +1,22 @@
 import type { FirebaseApp } from 'firebase/app'
 import {
-  collection, deleteDoc, doc, initializeFirestore, onSnapshot, persistentLocalCache, persistentMultipleTabManager, setDoc,
+  clearIndexedDbPersistence, collection, deleteDoc, doc, initializeFirestore, onSnapshot, persistentLocalCache,
+  persistentMultipleTabManager, setDoc, terminate, waitForPendingWrites,
 } from 'firebase/firestore'
 import { AccessDeniedError, type Store } from './store'
 
 const translate = (error: Error & { code?: string }) =>
   error.code === 'permission-denied' ? new AccessDeniedError('This account has no access.') : error
 
+const FLUSH_TIMEOUT = 3000
+
 /** Shared between devices, live, with an offline copy on each one. */
 export function createFirestoreStore(app: FirebaseApp): Store {
-  const db = initializeFirestore(app, {
-    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-  })
+  const open = () =>
+    initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    })
+  let db = open()
   const listeners = new Set<(error: Error) => void>()
   // Firestore's promises wait for the server, which never answers offline. The local copy is already updated.
   const inBackground = (write: Promise<void>) => {
@@ -32,5 +37,19 @@ export function createFirestoreStore(app: FirebaseApp): Store {
       inBackground(deleteDoc(doc(db, name, id)))
     },
     onSyncError: (listener) => void listeners.add(listener),
+    flush: () =>
+      Promise.race([
+        waitForPendingWrites(db).then(() => true, () => false),
+        new Promise<boolean>((resolve) => setTimeout(resolve, FLUSH_TIMEOUT, false)),
+      ]),
+    async clear() {
+      // Firestore only deletes its copy once it is shut down. Other open tabs let go of it by themselves.
+      await terminate(db)
+      try {
+        await clearIndexedDbPersistence(db)
+      } finally {
+        db = open()
+      }
+    },
   }
 }

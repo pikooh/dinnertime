@@ -20,4 +20,6 @@ export interface Calendar {
   connect(): Promise<CalendarInfo[] | null>
   /** Makes the days from..to match `entries`. Only touches entries this app has made. */
   sync(calendarId: string, from: string, to: string, entries: CalendarEntry[]): Promise<void>
+  /** Forgets the permission, so the next person on this device has to give their own. */
+  disconnect(): void
 }

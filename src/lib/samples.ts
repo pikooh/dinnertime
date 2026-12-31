@@ -1,6 +1,6 @@
 import { app, remove, save } from './app.svelte'
 import { addDays, today, weekStart } from './logic/dates'
-import { COLLECTIONS, type Recipe } from './types'
+import { COLLECTIONS, type Pref, type Recipe } from './types'
 
 const recipe = (id: string, title: string, ingredients: string[], steps: string[], notes = ''): Recipe => ({
   id: `sample-${id}`, title, servings: 2, sourceUrl: '', ingredients, steps, notes,
@@ -22,6 +22,9 @@ const RECIPES: Recipe[] = [
     ['Zwiebel und Knoblauch andünsten, Currypaste kurz mitrösten.', 'Karotten, Linsen, Kokosmilch und 2 dl Wasser zugeben.', '20 Minuten köcheln. Reis nach Packung kochen.']),
 ]
 
+const pref = (key: string, staple: boolean, pack: Pref['pack']): Pref => ({ id: `sample-${encodeURIComponent(key)}`, key, staple, pack })
+const PREFS = [pref('feta', false, { dim: 'g', amount: 200 }), pref('salz', true, null), pref('olivenöl', true, null)]
+
 /** Plans Monday, Wednesday, Thursday and Saturday of the current week. */
 export async function loadSamples() {
   for (const item of RECIPES) await save('recipes', item)
@@ -31,14 +34,20 @@ export async function loadSamples() {
     const { id, title } = RECIPES[index]
     await save('meals', { id: `sample-meal-${index}`, date: addDays(monday, offset), recipeId: id, title, servings: 2 })
   }
-  await save('prefs', { id: 'feta', key: 'feta', staple: false, pack: { dim: 'g', amount: 200 } })
-  await save('prefs', { id: 'salz', key: 'salz', staple: true, pack: null })
-  await save('prefs', { id: encodeURIComponent('olivenöl'), key: 'olivenöl', staple: true, pack: null })
+  // Never replace a setting someone has already made.
+  for (const item of PREFS) if (!app.prefs.some((other) => other.key === item.key)) await save('prefs', item)
 }
 
 export const hasSamples = () => app.recipes.some((item) => item.id.startsWith('sample-'))
 
+/** A sample setting that someone has changed since is theirs now. */
+const isChanged = (item: Pref) => {
+  const sample = PREFS.find((other) => other.id === item.id)
+  return !sample || sample.staple !== item.staple || sample.pack?.dim !== item.pack?.dim || sample.pack?.amount !== item.pack?.amount
+}
+
 export async function removeSamples() {
+  const changed = new Set(app.prefs.filter(isChanged).map((item) => item.id))
   for (const name of COLLECTIONS)
-    for (const item of [...app[name]]) if (item.id.startsWith('sample-')) await remove(name, item.id)
+    for (const item of [...app[name]]) if (item.id.startsWith('sample-') && !(name === 'prefs' && changed.has(item.id))) await remove(name, item.id)
 }

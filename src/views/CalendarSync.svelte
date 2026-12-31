@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { app, recipeOf } from '../lib/app.svelte'
+  import { app, CALENDAR_KEY, recipeOf } from '../lib/app.svelte'
   import { addDays, dayMonth } from '../lib/logic/dates'
   import { calendar } from '../lib/services'
   import type { CalendarEntry, CalendarInfo } from '../lib/services/calendar'
 
-  /** Remembered on this device only. */
-  const KEY = 'dinnertime-calendar'
+  /** Remembered on this device only, until signing out. */
   function remembered(): CalendarInfo | null {
     try {
-      return JSON.parse(localStorage.getItem(KEY) ?? 'null')
+      return JSON.parse(localStorage.getItem(CALENDAR_KEY) ?? 'null')
     } catch {
       return null
     }
@@ -79,7 +78,7 @@
       const target = choices.find((item) => item.id === choice)
       if (!target) return
       await sync(target)
-      localStorage.setItem(KEY, JSON.stringify(target))
+      localStorage.setItem(CALENDAR_KEY, JSON.stringify(target))
       chosen = target
       choices = []
     })

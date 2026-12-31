@@ -12,5 +12,6 @@ export function createLocalCalendar(): Calendar {
       const others = saved.filter((entry) => entry.date < from || entry.date > to)
       localStorage.setItem(KEY, JSON.stringify([...others, ...entries]))
     },
+    disconnect() {},
   }
 }

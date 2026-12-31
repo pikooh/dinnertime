@@ -9,9 +9,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run src",
-    "test:rules": "npx firebase-tools emulators:exec --project demo-dinnertime --only firestore \"vitest run tests\"",
+    "test:rules": "npx firebase-tools@16.0.1 emulators:exec --project demo-dinnertime --only firestore \"vitest run tests\"",
     "import:links": "node scripts/import-links.ts",
-    "deploy:rules": "npx firebase-tools deploy --only firestore:rules",
+    "deploy:rules": "npx firebase-tools@16.0.1 deploy --only firestore:rules",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "devDependencies": {

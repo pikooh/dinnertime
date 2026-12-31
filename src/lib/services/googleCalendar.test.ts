@@ -68,3 +68,16 @@ it('makes ids Google accepts', () => {
 it('stops when the Google window is closed', async () => {
   expect(await createGoogleCalendar(async () => null).connect()).toBeNull()
 })
+
+it('asks again after disconnecting, so nobody uses the last person’s permission', async () => {
+  fakeGoogle()
+  const getToken = vi.fn(async () => 'token')
+  const calendar = createGoogleCalendar(getToken)
+  await calendar.connect()
+  await calendar.connect()
+  expect(getToken).toHaveBeenCalledTimes(1)
+  calendar.disconnect()
+  await expect(calendar.sync('a@b', ...WEEK, [])).rejects.toThrow('expired')
+  await calendar.connect()
+  expect(getToken).toHaveBeenCalledTimes(2)
+})

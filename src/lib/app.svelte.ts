@@ -1,4 +1,5 @@
-import { auth, store } from './services'
+import { tick } from 'svelte'
+import { auth, calendar, store } from './services'
 import type { User } from './services/auth'
 import { AccessDeniedError } from './services/store'
 import { today, weekStart } from './logic/dates'
@@ -36,7 +37,26 @@ const fail = (error: unknown) => {
 
 store.onSyncError(fail)
 
-export const watchUser = () => auth.subscribe((user) => (app.user = user))
+/** Where this device remembers the chosen calendar */
+export const CALENDAR_KEY = 'dinnertime-calendar'
+
+/** Leaves nothing of one person's behind for the next. */
+async function switchUser(user: User | null) {
+  const before = app.user
+  if (!user || (before && before.id !== user.id)) {
+    // Shows "Loading" and ends the subscriptions, which must happen before clearing.
+    app.user = undefined
+    calendar.disconnect()
+    localStorage.removeItem(CALENDAR_KEY)
+    await tick()
+    await store.clear().catch(fail)
+  }
+  app.user = user
+}
+
+let switching = Promise.resolve()
+/** One change at a time, so nobody gets in while the last person's data is being cleared. */
+export const watchUser = () => auth.subscribe((user) => (switching = switching.then(() => switchUser(user)).catch(fail)))
 
 /** Loads everything for the signed-in user. The returned function forgets it all again. */
 export function connect(): () => void {
@@ -60,7 +80,21 @@ export function connect(): () => void {
 
 export const isLoaded = () => app.arrived.size === COLLECTIONS.length
 export const signIn = () => auth.signIn().catch(fail)
-export const signOut = () => auth.signOut().catch(fail)
+
+const UNSAVED = 'Some changes have not been saved online yet. Go online first, or press “Sign out” again to lose them.'
+/** Signing out deletes the copy on this device, so warn once if that would lose changes. */
+export async function signOut(): Promise<void> {
+  try {
+    if (app.error !== UNSAVED && !(await store.flush())) {
+      app.error = UNSAVED
+      return
+    }
+    app.error = ''
+    await auth.signOut()
+  } catch (error) {
+    fail(error)
+  }
+}
 
 /** Saves one item. Returns false, and shows the error, if it could not be saved. */
 export async function save<K extends CollectionName>(collection: K, item: Collections[K]): Promise<boolean> {
